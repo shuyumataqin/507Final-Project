@@ -9,8 +9,8 @@ Data from https://huggingface.co/datasets/EDS-lab/electricity-demand
 4. Run Final Project.ipynb to reproduce the regression models, results, and visualizations.
 
 # Files
-dataWrangling.ipynb: Data downloading and preprocessing.
-Final Project.ipynb: Regression models and evaluation.
-507FinalProject.tex: LaTeX report source.
-Final Report.pdf: Final project report.
-temperature.png: Project visualization.
+- dataWrangling.ipynb: Data downloading and preprocessing.
+- Final Project.ipynb: Regression models and evaluation.
+- 507FinalProject.tex: LaTeX report source.
+- Final Report.pdf: Final project report.
+- temperature.png: Project visualization.
