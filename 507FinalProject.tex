@@ -1,0 +1,241 @@
+
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{url}
+
+\begin{document}
+
+\title{Comparative Study of Statistical Models on Weather Conditions and Residential Electricity Consumption}
+
+\author{\IEEEauthorblockN{Mata Qin}
+\IEEEauthorblockA{
+UIN 25293861\\
+mataqin@umich.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+This project compares nine statistical models for predicting household-level hourly electricity consumption using weather and hour-of-day information. The analysis uses 2,750,004 household-hour observations from 500 residential electricity meters in London during 2012. The comparison examines additional weather predictors, alternative temperature specifications, and daily consumption patterns. Models are evaluated using test mean squared error (MSE) and R-squared. Lagged-temperature regression performs best among weather-only models, with a test MSE of 0.3110. The hour-of-day baseline outperforms all weather-only models, and adding temperature further reduces MSE from 0.3013 to 0.2964. However, the best model achieves a test R-squared of only 0.0580. The results indicate that temperature provides additional predictive information, but the evaluated models explain only a small proportion of household-level electricity consumption variation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+residential electricity consumption, weather conditions, smart meters, regression, model comparison
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Residential electricity consumption is related to weather conditions and daily activities. Outdoor temperature can affect electricity demand through heating and cooling needs, but the relationship may vary across temperature ranges. Household-level demand is also influenced by behavioral and household-specific factors that may not be captured by weather observations.
+
+Previous research has examined both weather effects and temperature sensitivity in residential electricity demand. Kang and Reiner \cite{b2} investigated the relationship between weather and household electricity consumption using evidence from Ireland. Shi et al. \cite{b3} studied temperature responses using smart meter data from northern China, while Nam and Seo \cite{b4} examined nonlinear temperature sensitivity through a distributional regression approach. These findings support considering nonlinear temperature relationships. Miller et al. \cite{b5} examined ways of representing weather effects in residential electricity demand models. Recurring daily consumption patterns also motivate examining whether temperature remains informative after accounting for hour of day.
+
+This study compares nine interpretable model specifications using a common evaluation framework. It addresses three questions: (1) How do actual and apparent temperature compare, and do additional weather variables improve prediction? (2) Do nonlinear or lagged temperature terms improve prediction relative to multiple linear regression? (3) How does hour-of-day information compare with weather-only models, and does temperature add predictive value after accounting for hour of day? By evaluating these questions at the household-hour level, the project also distinguishes overall temperature-related consumption patterns from prediction accuracy for individual observations. The study focuses on comparative predictive performance rather than causal inference or future-period forecasting.
+
+\section{Method}
+
+\subsection{Dataset and Preprocessing}
+
+The data are obtained from the EDS-lab/electricity-demand dataset on Hugging Face \cite{b1}. I randomly selected 500 residential electricity meters from the London Smart Meter data and restricted the analysis to 2012. The original electricity readings were recorded at half-hour intervals. Readings within each hour were summed to obtain hourly electricity consumption in kilowatt-hours (kWh). The hourly consumption records were then matched with hourly weather observations using their timestamps, and records with missing required values were removed.
+
+The final dataset contains 2,750,004 household-hour observations, with $y_{it}$ representing the electricity consumption (kWh) of household $i$ during hour $t$.
+
+The weather predictors are $\mathrm{Temp}_t$, the outdoor air temperature measured 2 meters above ground ($^\circ$C); $\mathrm{AppTemp}_t$, the apparent temperature ($^\circ$C); $\mathrm{Humidity}_t$, the relative humidity at 2 meters above ground (\%); $\mathrm{Precip}_t$, the total precipitation during the preceding hour, including rain and snow (mm); and $\mathrm{Sunshine}_t$, the sunshine duration during the preceding hour (seconds). Apparent temperature reflects perceived outdoor conditions by accounting for factors including wind chill, humidity, and solar radiation. These variable definitions follow the dataset documentation \cite{b1}. I also extract $\mathrm{Hour}_t$ from the timestamps to represent the hour of day, ranging from 0 to 23.
+
+Observations are pooled at the household-hour level rather than averaged across households. Household identifiers are excluded from the predictors, so observations recorded at the same timestamp share the same weather and time features.
+
+\subsection{Regression Models}
+
+Preliminary exploratory analysis suggests a potentially nonlinear relationship between temperature and average electricity consumption. To investigate this pattern and the predictive value of different information sources, I compare nine model specifications organized around the three research questions. The models use the same response variable, and regression coefficients are estimated separately for each specification using ordinary least squares (OLS).
+
+\textit{Additional Weather Information:}
+
+Equations (1)--(4) compare actual and apparent temperature, both alone and with additional weather predictors, to assess the usefulness of alternative temperature measures, humidity, precipitation, and sunshine duration.
+
+\begin{equation}
+\hat{y}_{it} = \beta_0 + \beta_1 \mathrm{Temp}_t
+\label{eq:temp}
+\end{equation}
+
+\begin{equation}
+\hat{y}_{it} = \beta_0 + \beta_1 \mathrm{AppTemp}_t
+\label{eq:apptemp}
+\end{equation}
+
+\begin{equation}
+\begin{aligned}
+\hat{y}_{it} ={}& \beta_0 + \beta_1 \mathrm{Temp}_t
++ \beta_2 \mathrm{Humidity}_t \\
+&+ \beta_3 \mathrm{Precip}_t
++ \beta_4 \mathrm{Sunshine}_t
+\end{aligned}
+\label{eq:temp_multi}
+\end{equation}
+
+\begin{equation}
+\begin{aligned}
+\hat{y}_{it} ={}& \beta_0 + \beta_1 \mathrm{AppTemp}_t
++ \beta_2 \mathrm{Humidity}_t \\
+&+ \beta_3 \mathrm{Precip}_t
++ \beta_4 \mathrm{Sunshine}_t
+\end{aligned}
+\label{eq:app_multi}
+\end{equation}
+
+Here, $\hat{y}_{it}$ denotes predicted household-level hourly electricity consumption, and the $\beta$ terms are model-specific regression coefficients. Equations~\eqref{eq:temp} and \eqref{eq:apptemp} are simple regressions; Equations~\eqref{eq:temp_multi} and \eqref{eq:app_multi} are multiple regressions.
+
+\textit{Alternative Temperature Specifications:}
+
+The second group examines curved or piecewise temperature relationships and the possibility that electricity use responds to earlier outdoor conditions.
+
+\begin{equation}
+\begin{aligned}
+\hat{y}_{it} ={}& \beta_0 + \beta_1 \mathrm{Temp}_t
++ \beta_2 \mathrm{Temp}_t^2 \\
+&+ \beta_3 \mathrm{Humidity}_t
++ \beta_4 \mathrm{Precip}_t \\
+&+ \beta_5 \mathrm{Sunshine}_t
+\end{aligned}
+\label{eq:quadratic}
+\end{equation}
+
+\begin{equation}
+\begin{aligned}
+\hat{y}_{it} ={}& \beta_0 + \beta_1 \mathrm{Temp}_t \\
+&+ \beta_2 \max(\mathrm{Temp}_t-c,0) \\
+&+ \beta_3 \mathrm{Humidity}_t
++ \beta_4 \mathrm{Precip}_t \\
+&+ \beta_5 \mathrm{Sunshine}_t
+\end{aligned}
+\label{eq:piecewise}
+\end{equation}
+
+\begin{equation}
+\begin{aligned}
+\hat{y}_{it} ={}& \beta_0 + \beta_1 \mathrm{Temp}_t
++ \beta_2 \mathrm{Temp}_{t-1} \\
+&+ \beta_3 \mathrm{Humidity}_t
++ \beta_4 \mathrm{Precip}_t \\
+&+ \beta_5 \mathrm{Sunshine}_t
+\end{aligned}
+\label{eq:lagged}
+\end{equation}
+
+Equation~\eqref{eq:quadratic} includes a squared temperature term, allowing the slope to change gradually with temperature. Equation~\eqref{eq:piecewise} uses the term $\max(\mathrm{Temp}_t-c,0)$, where $c$ is a temperature breakpoint. Below $c$, the temperature slope is $\beta_1$; above $c$, it becomes $\beta_1+\beta_2$.
+
+Equation~\eqref{eq:lagged} adds $\mathrm{Temp}_{t-1}$, the outdoor temperature one hour before the current observation, while retaining the current weather predictors. All three models retain humidity, precipitation, and sunshine duration, allowing comparison with the actual-temperature multiple regression model.
+
+\textit{Hour-of-Day Information:}
+
+The final group examines whether temperature provides additional predictive information after accounting for hour of day.
+
+\begin{equation}
+\hat{y}_{it} =
+\operatorname{HourlyMean}(\mathrm{Hour}_t)
+\label{eq:hour_baseline}
+\end{equation}
+
+\begin{equation}
+\hat{y}_{it} = \alpha_{\mathrm{Hour}_t}
++ \beta_1 \mathrm{Temp}_t
+\label{eq:hour_temp}
+\end{equation}
+
+In Equation~\eqref{eq:hour_baseline}, $\operatorname{HourlyMean}(\mathrm{Hour}_t)$ is the mean consumption for the corresponding hour, calculated directly from training observations. In Equation~\eqref{eq:hour_temp}, $\alpha_{\mathrm{Hour}_t}$ is an hour-specific intercept, allowing different baseline consumption levels for different hours. The temperature coefficient is shared across hours.
+
+\subsection{Training and Evaluation}
+
+The unique timestamps are randomly divided into 80\% training and 20\% testing sets using a fixed random seed of 42. All household observations from the same timestamp are assigned to the same set, preventing identical timestamps from appearing in both training and testing data.
+
+For models requiring parameter selection, I use an internal 80\%/20\% split of training timestamps into subtraining and validation sets. For piecewise regression, candidate breakpoints range from $-6\,^{\circ}\mathrm{C}$ to $27\,^{\circ}\mathrm{C}$ in increments of $1\,^{\circ}\mathrm{C}$. The breakpoint minimizing validation MSE is $c=-1\,^{\circ}\mathrm{C}$. For lagged-temperature regression, candidate lags of 1, 3, 6, and 24 hours are compared using validation MSE, and the one-hour lag performs best. These choices are made without using the test set.
+
+After parameter selection, the regression models are fitted using the full training data. All nine models are evaluated on the same held-out household-hour observations with available lagged temperature values. Test MSE is the primary prediction metric, and test R-squared ($R^2$) is used as a complementary measure of explained variation. The random timestamp split evaluates prediction within the 2012 study period rather than future-period forecasting.
+
+\section{Results}
+
+\subsection{Model Comparison}
+
+Table~\ref{tab:comparison} presents the test performance of the nine models, ordered from lowest to highest MSE. The numbers before the model names correspond to Equations (1)--(9).
+
+\begin{table}[htbp]
+\caption{Comparison of Model Performance on the Test Set}
+\label{tab:comparison}
+\centering
+\footnotesize
+\begin{tabular}{lcc}
+\hline
+\textbf{Model} & \textbf{MSE} & \textbf{$R^2$} \\
+\hline
+(9) Hour-of-Day + Temperature & 0.2964 & 0.0580 \\
+(8) Hour-of-Day Baseline & 0.3013 & 0.0423 \\
+(7) Lagged Temperature & 0.3110 & 0.0115 \\
+(4) Apparent Temp. Multiple OLS & 0.3115 & 0.0100 \\
+(6) Piecewise Regression & 0.3117 & 0.0095 \\
+(3) Actual Temp. Multiple OLS & 0.3118 & 0.0090 \\
+(5) Quadratic Regression & 0.3118 & 0.0089 \\
+(2) Apparent Temperature OLS & 0.3126 & 0.0066 \\
+(1) Actual Temperature OLS & 0.3131 & 0.0050 \\
+\hline
+\end{tabular}
+\end{table}
+
+Adding humidity, precipitation, and sunshine duration reduces test MSE by less than 0.5\% relative to the corresponding temperature-only models. Apparent temperature also achieves slightly lower MSE than actual temperature in both simple and multiple regression specifications.
+
+Quadratic and piecewise regression achieve test MSE values close to that of actual-temperature multiple regression. Lagged-temperature regression performs best among weather-only models, with an MSE of 0.3110, approximately 0.3\% lower than that of actual-temperature multiple regression. Overall, alternative temperature specifications provide only marginal predictive gains.
+
+The hour-of-day baseline achieves test MSE approximately 3.1\% lower than the best weather-only model, possibly reflecting recurring household activity patterns. Adding actual temperature further reduces MSE from 0.3013 to 0.2964, an improvement of approximately 1.6\%, while increasing $R^2$ from 0.0423 to 0.0580. Temperature therefore provides additional predictive information after accounting for hour of day.
+
+\subsection{Temperature and Electricity Consumption}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{temperature_trend.png}
+\caption{Observed mean electricity consumption and fitted temperature regression curves.}
+\label{fig:temperature}
+\end{figure}
+
+Figure~\ref{fig:temperature} compares observed mean electricity consumption across $0.5\,^{\circ}\mathrm{C}$ temperature intervals with the fitted linear, quadratic, and piecewise regression curves. The fitted curves hold the remaining weather predictors at their training-set means.
+
+The observed mean is generally higher at lower temperatures and decreases as temperature rises. Between approximately $0\,^{\circ}\mathrm{C}$ and $15\,^{\circ}\mathrm{C}$, the downward trend is relatively clear. Above approximately $15\,^{\circ}\mathrm{C}$, mean consumption becomes more stable, remaining near 0.37--0.40 kWh. The observations at very low temperatures fluctuate considerably rather than following a smooth trend.
+
+The fitted linear and quadratic curves nearly overlap, indicating that adding the squared temperature term produces little visible change in the estimated relationship. The piecewise model allows a slope change at the selected breakpoint of $-1\,^{\circ}\mathrm{C}$. Its estimated temperature slope is $+0.0424$ kWh per $^{\circ}\mathrm{C}$ below the breakpoint and $-0.0123$ kWh per $^{\circ}\mathrm{C}$ above it, holding other weather variables constant. The positive slope in the colder range should be interpreted cautiously because the observed means fluctuate substantially there. The breakpoint is chosen using validation error rather than identified as a confirmed physical temperature threshold.
+
+In the warmer range, the observed bin means become relatively stable while the fitted curves continue to decline. Because the two types of curves treat the remaining weather predictors differently, this discrepancy cannot be attributed solely to the temperature specifications.
+
+Figure~\ref{fig:temperature} describes grouped consumption averages, whereas test MSE and $R^2$ evaluate individual household-hour observations. A visible relationship in grouped averages can therefore coexist with limited prediction accuracy for individual observations.
+
+\subsection{Prediction Limitations}
+
+Even the best model has a test $R^2$ of only 0.0580, leaving approximately 94.2\% of household-level consumption variation unexplained by the included predictors. One plausible explanation is the absence of household-specific predictors. Households observed at the same timestamp share identical weather and time features despite potential differences in occupancy, appliances, heating systems, and individual routines. Consequently, the fitted models cannot distinguish households at the same timestamp using the included predictors.
+
+A second limitation concerns the evaluation design. Although identical timestamps do not appear in both training and testing sets, nearby hourly observations may still be correlated. Thus, the reported results characterize prediction performance on held-out observations within the 2012 study period and should not be interpreted as evidence of accuracy for future periods.
+
+\section{Conclusion}
+
+This study compared nine statistical models to evaluate weather and hour-of-day information for household-level electricity prediction. Additional weather predictors and lagged temperature provided small gains, while nonlinear temperature specifications offered little or no improvement. The hour-of-day baseline outperformed all weather-only models. Adding actual temperature to that baseline reduced test MSE from 0.3013 to 0.2964, achieving the lowest error with a test $R^2$ of 0.0580.
+
+The low explanatory performance also highlights the limitations of relying only on shared weather and time predictors for individual household observations. Within the scope of the 2012 data, the results show that a clear average temperature-related trend does not necessarily translate into accurate household-level predictions. Future work could examine whether including household characteristics and additional activity-related information improves prediction.
+
+\begin{thebibliography}{00}
+
+\bibitem{b1}
+EDS Lab, ``Electricity Demand Dataset,'' Hugging Face. [Online]. Available: \url{https://huggingface.co/datasets/EDS-lab/electricity-demand}
+
+\bibitem{b2}
+J. Kang and D. M. Reiner, ``What is the effect of weather on household electricity consumption? Empirical evidence from Ireland,'' \emph{Energy Economics}, vol. 111, Art. no. 106023, 2022, doi: 10.1016/j.eneco.2022.106023.
+
+\bibitem{b3}
+T. Shi, H. Chen, J. Xu, and X. Wang, ``The effect of temperatures on household electricity consumption in northern China: Evidence from smart meters,'' \emph{Utilities Policy}, vol. 96, Art. no. 102022, 2025, doi: 10.1016/j.jup.2025.102022.
+
+\bibitem{b4}
+K. Nam and W.-K. Seo, ``Nonlinear temperature sensitivity of residential electricity demand: Evidence from a distributional regression approach,'' \emph{Energy Economics}, vol. 153, Art. no. 109076, 2026, doi: 10.1016/j.eneco.2025.109076.
+
+\bibitem{b5}
+R. Miller, L. Golab, and C. Rosenberg, ``Modelling weather effects for impact analysis of residential time-of-use electricity pricing,'' \emph{Energy Policy}, vol. 105, pp. 534--546, 2017, doi: 10.1016/j.enpol.2017.03.015.
+
+\end{thebibliography}
+
+\end{document}
